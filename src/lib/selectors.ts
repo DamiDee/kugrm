@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from '@/store/useStore'
 import type { Assignment, Member, MinistryEvent, Position, SpotKey, Zone } from '@/data/types'
 import { OVERFLOW_AISLE_COUNT, OVERFLOW_SECTION_COUNT, OVERFLOW_SPOTS, SECTION_COUNT, SPOTS, overflowSectionOfRef, sectionOfRef, spotName, spotsForSection, zoneRef } from '@/data/venue'
+import { NC_OVF_AISLE_COUNT, NC_OVF_SECTION_COUNT, NC_SECTION_COUNT, ncZoneRef, resolveEventFloorPlan } from '@/data/venueNaveC'
 import { normalizePhone, sessionOrder } from './utils'
 
 export function parseVirtualZoneId(zoneId: string): { eventId: string; ref: string; name: string; kind: Zone['kind']; order: number } | undefined {
@@ -10,11 +11,18 @@ export function parseVirtualZoneId(zoneId: string): { eventId: string; ref: stri
   const [, eventId, ref] = m
   const sec = sectionOfRef(ref)
   if (sec) return { eventId, ref, name: `Section ${sec}`, kind: 'section', order: 9 + sec }
+  if (/^O\d+$/.test(ref)) {
+    const n = +ref.slice(1)
+    return { eventId, ref, name: `Section O${n}`, kind: 'section', order: 300 + n }
+  }
   const ovfSec = overflowSectionOfRef(ref)
   if (ovfSec) return { eventId, ref, name: `Overflow Section ${ovfSec}`, kind: 'section', order: 200 + ovfSec }
   if (/^OA\d$/.test(ref)) {
     const a = +ref.slice(2)
     return { eventId, ref, name: `Overflow Aisle ${a}`, kind: 'aisle', order: 190 + a }
+  }
+  if (/^X[12]$/.test(ref)) {
+    return { eventId, ref, name: `Door ${ref}`, kind: 'door', order: 180 + +ref.slice(1) }
   }
   return undefined
 }
@@ -59,29 +67,55 @@ export function computeEventData(
   s: { events: MinistryEvent[]; zones: Zone[]; positions: Position[]; assignments: Assignment[]; members: Member[] },
 ): EventData {
   const event = s.events.find((e) => e.id === eventId)
+  const floorPlan = resolveEventFloorPlan(event)
   const rawZones = s.zones.filter((z) => z.eventId === eventId)
   const zones: Zone[] = [...rawZones]
 
-  // If the event has zones loaded (e.g. from the server where an older template only had 83 sections),
-  // ensure Section 1–84, Overflow Section 1–20, and Overflow Aisle 1–3 are available and assignable.
   if (rawZones.length > 0) {
-    const existingRefs = new Set(rawZones.map((z) => zoneRef(z)).filter(Boolean))
-    for (let n = 1; n <= SECTION_COUNT; n++) {
-      const ref = `S${n}`
-      if (!existingRefs.has(ref)) {
-        zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section ${n}`, eventId, kind: 'section', order: 9 + n, mapRef: ref })
+    if (floorPlan === 'nave_c') {
+      const existingRefs = new Set(rawZones.map((z) => ncZoneRef(z)).filter(Boolean))
+      for (let n = 1; n <= NC_SECTION_COUNT; n++) {
+        const ref = `S${n}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section ${n}`, eventId, kind: 'section', order: 9 + n, mapRef: ref })
+        }
       }
-    }
-    for (let oa = 1; oa <= OVERFLOW_AISLE_COUNT; oa++) {
-      const ref = `OA${oa}`
-      if (!existingRefs.has(ref)) {
-        zones.push({ id: `vzone__${eventId}__${ref}`, name: `Overflow Aisle ${oa}`, eventId, kind: 'aisle', order: 190 + oa, mapRef: ref })
+      for (let oa = 1; oa <= NC_OVF_AISLE_COUNT; oa++) {
+        const ref = `OA${oa}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `O-Aisle ${oa}`, eventId, kind: 'aisle', order: 190 + oa, mapRef: ref })
+        }
       }
-    }
-    for (let on = 1; on <= OVERFLOW_SECTION_COUNT; on++) {
-      const ref = `OS${on}`
-      if (!existingRefs.has(ref)) {
-        zones.push({ id: `vzone__${eventId}__${ref}`, name: `Overflow Section ${on}`, eventId, kind: 'section', order: 200 + on, mapRef: ref })
+      for (let on = 1; on <= NC_OVF_SECTION_COUNT; on++) {
+        const ref = `O${on}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section O${on}`, eventId, kind: 'section', order: 300 + on, mapRef: ref })
+        }
+      }
+      for (const d of ['X1', 'X2'] as const) {
+        if (!existingRefs.has(d)) {
+          zones.push({ id: `vzone__${eventId}__${d}`, name: `Door ${d}`, eventId, kind: 'door', order: 180 + +d.slice(1), mapRef: d })
+        }
+      }
+    } else {
+      const existingRefs = new Set(rawZones.map((z) => zoneRef(z)).filter(Boolean))
+      for (let n = 1; n <= SECTION_COUNT; n++) {
+        const ref = `S${n}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section ${n}`, eventId, kind: 'section', order: 9 + n, mapRef: ref })
+        }
+      }
+      for (let oa = 1; oa <= OVERFLOW_AISLE_COUNT; oa++) {
+        const ref = `OA${oa}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `Overflow Aisle ${oa}`, eventId, kind: 'aisle', order: 190 + oa, mapRef: ref })
+        }
+      }
+      for (let on = 1; on <= OVERFLOW_SECTION_COUNT; on++) {
+        const ref = `OS${on}`
+        if (!existingRefs.has(ref)) {
+          zones.push({ id: `vzone__${eventId}__${ref}`, name: `Overflow Section ${on}`, eventId, kind: 'section', order: 200 + on, mapRef: ref })
+        }
       }
     }
   }
@@ -99,13 +133,22 @@ export function computeEventData(
     positionsByZone.set(p.zoneId, arr)
   }
 
-  // Ensure every section 1–84 and Overflow section 1–20 has its required usher seat positions
+  // Ensure every numbered section (and Overflow section) has its required usher seat positions
   for (const z of zones) {
-    const ref = zoneRef(z)
-    const secNum = sectionOfRef(ref)
-    const ovfSecNum = overflowSectionOfRef(ref)
-    if (!secNum && !ovfSecNum) continue
-    const expectedSpots = secNum ? spotsForSection(secNum) : OVERFLOW_SPOTS
+    let expectedSpots: { key: SpotKey; name: string }[] = []
+    if (floorPlan === 'nave_c') {
+      const ref = ncZoneRef(z)
+      if ((ref && /^S\d+$/.test(ref) && +ref.slice(1) <= NC_SECTION_COUNT) || (ref && /^O\d+$/.test(ref))) {
+        expectedSpots = SPOTS
+      }
+    } else {
+      const ref = zoneRef(z)
+      const secNum = sectionOfRef(ref)
+      const ovfSecNum = overflowSectionOfRef(ref)
+      if (secNum) expectedSpots = spotsForSection(secNum)
+      else if (ovfSecNum) expectedSpots = OVERFLOW_SPOTS
+    }
+    if (expectedSpots.length === 0) continue
     const arr = positionsByZone.get(z.id) ?? []
     for (let i = 0; i < expectedSpots.length; i++) {
       const sp = expectedSpots[i]

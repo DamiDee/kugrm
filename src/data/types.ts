@@ -33,6 +33,7 @@ export type SessionPeriod = 'morning' | 'evening'
 
 export type EventStatus = 'draft' | 'active' | 'completed' | 'archived'
 export type RosterStatus = 'draft' | 'published'
+export type FloorPlanId = 'arena' | 'nave_c'
 
 /**
  * One service the department rosters for. A multi-day programme such as TGA
@@ -46,6 +47,8 @@ export interface MinistryEvent {
   description?: string
   date: string // ISO date
   venue: string
+  /** which floor plan layout this service uses ('arena' default, or 'nave_c' for Nave C + O1-O56) */
+  floorPlan?: FloorPlanId
   /** groups the sessions of one programme, e.g. "TGA 2026" */
   series?: string
   /** day number within the series, 1-based */

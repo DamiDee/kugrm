@@ -446,7 +446,12 @@ export const overflowSectionOfRef = (ref: string | undefined) => (ref && /^OS\d+
 export const overflowAisleOfRef = (ref: string | undefined) => (ref && /^OA\d+$/.test(ref) ? +ref.slice(2) : undefined)
 export const isOverflowRef = (ref: string | undefined) => !!ref && (ref === 'OVERFLOW' || /^OS\d+$/.test(ref) || /^OA\d+$/.test(ref))
 export const isOverflowZone = (zone: Pick<Zone, 'name' | 'mapRef'> | undefined) =>
-  !!zone && (isOverflowRef(zoneRef(zone)) || /\b(?:overflow|ovf)\b/i.test(zone.name))
+  !!zone && (
+    isOverflowRef(zoneRef(zone))
+    || /\b(?:overflow|ovf)\b/i.test(zone.name)
+    || /^(?:section\s*)?O\d{1,2}$/i.test(zone.name.trim())
+    || /^O-?Aisle\s*\d$/i.test(zone.name.trim())
+  )
 
 export function refRect(ref: string): Rect | undefined {
   const os = overflowSectionOfRef(ref)

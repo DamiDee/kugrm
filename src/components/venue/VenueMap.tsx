@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Crosshair, Layers, Maximize2, Minus, Plus, RotateCw, Search } from 'lucide-react'
-import type { Position, Zone } from '@/data/types'
+import type { FloorPlanId, Position, Zone } from '@/data/types'
+import { useStore } from '@/store/useStore'
+import { resolveEventFloorPlan } from '@/data/venueNaveC'
+import { NaveCVenueMap } from './NaveCVenueMap'
 import {
   AISLE_BADGE_X, AISLE_COUNT, AREAS, DOORS, DOOR_KIND_LABEL, FRONT_AISLE, LANE_AISLES, NAMED_SECTIONS, NAVES,
   OVERFLOW_AISLE_COUNT, OVERFLOW_CROSS_AISLE_COUNT, OVERFLOW_PLAN, OVERFLOW_SECTION_COUNT, OVERFLOW_SPOTS,
@@ -39,6 +42,7 @@ export interface ZoneInfo {
 interface Props {
   zones: Zone[]
   mode?: MapMode
+  floorPlan?: FloorPlanId
   /** which map to display ('main' or 'overflow'); auto-detected from highlighted/selected zone when omitted */
   mapType?: VenueMapType
   /** callback when the user switches between main and overflow maps */
@@ -242,7 +246,15 @@ function usePanZoom(box: React.RefObject<HTMLDivElement | null>) {
 
 /* ---------- component ---------- */
 
-export function VenueMap({
+export function VenueMap(props: Props) {
+  const eventId = props.zones[0]?.eventId
+  const event = useStore((s) => (eventId ? s.events.find((e) => e.id === eventId) : undefined))
+  const floorPlan = props.floorPlan ?? resolveEventFloorPlan(event)
+  if (floorPlan === 'nave_c') return <NaveCVenueMap {...props} />
+  return <ArenaVenueMap {...props} />
+}
+
+function ArenaVenueMap({
   zones, mode = 'plain', mapType: mapTypeProp, onMapTypeChange, lockMapType,
   highlightZoneId, selectedZoneId, info = {}, onSelect, className, compact, hideLegend,
   pinLabel = 'You', positions, occupants, highlightPositionId, onSelectSpot, uncovered,

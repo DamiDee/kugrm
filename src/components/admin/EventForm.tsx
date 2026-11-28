@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useStore } from '@/store/useStore'
 import { LIVE } from '@/lib/api'
 import { createEventLive } from '@/lib/live'
-import type { MinistryEvent } from '@/data/types'
+import type { FloorPlanId, MinistryEvent } from '@/data/types'
+import { resolveEventFloorPlan, saveEventFloorPlan } from '@/data/venueNaveC'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Field, Select } from '@/components/ui/misc'
@@ -11,11 +12,11 @@ import { toast } from '@/components/ui/Toast'
 export function EventForm({ open, onClose, event, onCreated }: { open: boolean; onClose: () => void; event?: MinistryEvent; onCreated?: (id: string) => void }) {
   const createEvent = useStore((s) => s.createEvent)
   const updateEvent = useStore((s) => s.updateEvent)
-  const blank = { name: '', code: '', series: '', day: '', session: '', startTime: '', theme: '', description: '', date: '', reportingTime: '15:30', briefingTime: '16:00', venue: 'Koinonia Global Arena, Jabi District, Abuja', dressCode: 'Departmental Uniform', instructions: '', rosterStatus: 'draft' as MinistryEvent['rosterStatus'] }
+  const blank = { name: '', code: '', series: '', day: '', session: '', startTime: '', theme: '', description: '', date: '', reportingTime: '15:30', briefingTime: '16:00', venue: 'Koinonia Global Arena, Jabi District, Abuja', floorPlan: 'arena' as FloorPlanId, dressCode: 'Departmental Uniform', instructions: '', rosterStatus: 'draft' as MinistryEvent['rosterStatus'] }
   const [f, setF] = useState(blank)
   const [errors, setErrors] = useState<Record<string, string>>({})
   useEffect(() => {
-    if (open) { setF(event ? { ...blank, ...event, series: event.series ?? '', day: event.day ? String(event.day) : '', session: event.session ?? '', startTime: event.startTime ?? '', theme: event.theme ?? '', description: event.description ?? '', instructions: event.instructions ?? '', briefingTime: event.briefingTime ?? '', dressCode: event.dressCode ?? '' } : blank); setErrors({}) }
+    if (open) { setF(event ? { ...blank, ...event, floorPlan: resolveEventFloorPlan(event), series: event.series ?? '', day: event.day ? String(event.day) : '', session: event.session ?? '', startTime: event.startTime ?? '', theme: event.theme ?? '', description: event.description ?? '', instructions: event.instructions ?? '', briefingTime: event.briefingTime ?? '', dressCode: event.dressCode ?? '' } : blank); setErrors({}) }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((s) => ({ ...s, [k]: e.target.value }))
 
@@ -33,6 +34,7 @@ export function EventForm({ open, onClose, event, onCreated }: { open: boolean; 
       startTime: f.startTime || undefined, theme: f.theme.trim() || undefined,
     }
     if (event) {
+      saveEventFloorPlan(event.id, f.floorPlan)
       updateEvent(event.id, payload)
       toast.success('Event updated.')
     } else {
@@ -42,6 +44,7 @@ export function EventForm({ open, onClose, event, onCreated }: { open: boolean; 
       } catch (err) {
         return toast.error('Event not created.', (err as Error).message)
       }
+      saveEventFloorPlan(id, f.floorPlan)
       toast.success(asDraft ? 'Event saved as draft.' : 'Event created.', 'Positions were copied from the current event.')
       onCreated?.(id)
     }
@@ -82,6 +85,12 @@ export function EventForm({ open, onClose, event, onCreated }: { open: boolean; 
         <Field label="Reporting time" htmlFor="ef-rt" className="sm:col-span-2"><input id="ef-rt" type="time" className="field" value={f.reportingTime} onChange={set('reportingTime')} /></Field>
         <Field label="Briefing time" htmlFor="ef-bt" className="sm:col-span-3"><input id="ef-bt" type="time" className="field" value={f.briefingTime} onChange={set('briefingTime')} /></Field>
         <Field label="Venue" htmlFor="ef-v" error={errors.venue} className="sm:col-span-3"><input id="ef-v" className="field" value={f.venue} onChange={set('venue')} /></Field>
+        <Field label="Floor plan" htmlFor="ef-fp" className="sm:col-span-3">
+          <Select id="ef-fp" value={f.floorPlan} onChange={(v) => setF((s) => ({ ...s, floorPlan: v as FloorPlanId }))}>
+            <option value="arena">Global Arena (Main 1–84 + Overflow 1–20)</option>
+            <option value="nave_c">Main Tent (Nave C 1–33) + Overflow (O1–O56)</option>
+          </Select>
+        </Field>
         <Field label="Dress code" htmlFor="ef-dc" className="sm:col-span-3"><input id="ef-dc" className="field" value={f.dressCode} onChange={set('dressCode')} /></Field>
         <Field label="General instructions" htmlFor="ef-i" hint="Shown to every usher as an Important Notice." className="sm:col-span-6"><textarea id="ef-i" rows={3} className="field h-auto py-2" value={f.instructions} onChange={set('instructions')} placeholder="All ushers must report at least 30 minutes before the department briefing." /></Field>
         <Field label="Roster publication status" htmlFor="ef-r" className="sm:col-span-3">
