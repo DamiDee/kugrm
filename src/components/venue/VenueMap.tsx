@@ -249,7 +249,7 @@ function usePanZoom(box: React.RefObject<HTMLDivElement | null>) {
 export function VenueMap(props: Props) {
   const eventId = props.zones[0]?.eventId
   const event = useStore((s) => (eventId ? s.events.find((e) => e.id === eventId) : undefined))
-  const floorPlan = props.floorPlan ?? resolveEventFloorPlan(event)
+  const floorPlan = props.floorPlan ?? resolveEventFloorPlan(event, props.zones)
   if (floorPlan === 'nave_c') return <NaveCVenueMap {...props} />
   return <ArenaVenueMap {...props} />
 }

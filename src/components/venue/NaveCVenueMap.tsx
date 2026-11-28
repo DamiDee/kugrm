@@ -466,7 +466,7 @@ export function NaveCVenueMap({
             {isOverflow ? (
               <>
                 {R(NC_OVF_PLAN.ground, { fill: '#EAF3E6', stroke: '#4A7C44', strokeWidth: 2, strokeDasharray: '8 6', rx: 6, pointerEvents: 'none' })}
-                <Txt x={180} y={40} size={13} weight={800} fill="#2E6B34" port={-90}>OVERFLOW · Nave A + Nave B · open ground</Txt>
+                <Txt x={200} y={40} size={13} weight={800} fill="#2E6B34" port={-90} land={0}>OVERFLOW · Nave A + Nave B · open ground</Txt>
 
                 {/* O-Aisles 1–6 */}
                 {Array.from({ length: NC_OVF_AISLE_COUNT }, (_, i) => i + 1).map((a) => {
@@ -530,7 +530,7 @@ export function NaveCVenueMap({
                     <g key={d.ref} {...hit(d.ref, `Door ${d.ref}`)}>
                       <rect x={p.x - 24} y={p.y - 14} width={48} height={28} rx={8} fill={DOOR_COLOR.workers} stroke={focus || hover === d.ref ? '#111827' : '#FFFFFF'} strokeWidth={2} />
                       <Txt x={d.label.x} y={d.label.y} size={13.5} weight={800} fill="#FFFFFF">{d.ref}</Txt>
-                      <Txt x={d.label.x} y={d.label.y + 22} size={9.5} weight={700} fill="#0F6B58">WORKERS ONLY</Txt>
+                      <Txt x={d.label.x} y={d.label.y + 22} size={9.5} weight={700} fill="#0F6B58" port={-90} land={0}>WORKERS ONLY</Txt>
                       {cov && <circle cx={p.x + 22} cy={p.y - 12} r={7} fill={cov} stroke="#FFFFFF" strokeWidth={2} />}
                     </g>
                   )
@@ -625,13 +625,20 @@ export function NaveCVenueMap({
                   const r = a.rect
                   const focus = isFocus(a.ref)
                   const isTech = a.ref === 'techdesk'
+                  const wide = a.ref === 'media1'
+                  const cx = r.x + r.w / 2
+                  const cy = r.y + r.h / 2
                   return (
                     <g key={a.ref} {...hit(a.ref, a.name)}>
-                      {R(r, { fill: '#FFFFFF', stroke: focus || hover === a.ref ? '#111827' : isTech ? '#111318' : '#E89B3C', strokeWidth: 2, rx: 4 })}
-                      <Txt x={r.x + r.w / 2} y={r.y + r.h / 2 - (isTech ? 0 : 7)} size={isTech ? 11.5 : 14} weight={800} fill={isTech ? '#111318' : '#E8831A'}>
-                        {isTech ? 'TECHNICAL' : 'MEDIA'}
-                      </Txt>
-                      {!isTech && <Txt x={r.x + r.w / 2} y={r.y + r.h / 2 + 10} size={9.5} weight={500} fill="#4B5263">videography</Txt>}
+                      {R(r, { fill: isTech ? '#FFFFFF' : '#FFF3E2', stroke: focus || hover === a.ref ? '#111827' : isTech ? '#111318' : '#E89B3C', strokeWidth: 2, rx: 2 })}
+                      {isTech ? (
+                        <Txt x={cx} y={cy} size={10} weight={800} fill="#111318" port={-90} land={0}>TECHNICAL</Txt>
+                      ) : (
+                        <>
+                          <Txt x={cx} y={cy - (wide ? 8 : 7)} size={wide ? 16 : 12} weight={800} fill="#E8831A" port={-90} land={0}>MEDIA</Txt>
+                          <Txt x={cx} y={cy + (wide ? 11 : 9)} size={wide ? 10 : 8} weight={500} fill="#4B5263" port={-90} land={0}>videography</Txt>
+                        </>
+                      )}
                     </g>
                   )
                 })}
@@ -648,22 +655,25 @@ export function NaveCVenueMap({
                       {a.ref === 'altar' && (
                         <>
                           {R(r, { fill: '#FDECC8', stroke: focus || hover === a.ref ? '#111827' : '#E89B3C', strokeWidth: 2.5, rx: 6 })}
-                          <Txt x={cx} y={cy - 34} size={13} weight={600} fill="#8A4208">Pulpit and platform</Txt>
-                          <Txt x={cx} y={cy + 2} size={28} weight={800} fill="#8A4208">ALTAR</Txt>
-                          <Txt x={cx} y={cy + 34} size={13} weight={700} fill="#8A4208">30 m wide</Txt>
+                          <Txt x={cx} y={cy} dy={-44} size={12.5} weight={600} fill="#8A4208">Pulpit and</Txt>
+                          <Txt x={cx} y={cy} dy={-27} size={12.5} weight={600} fill="#8A4208">platform</Txt>
+                          <Txt x={cx} y={cy} dy={2} size={25} weight={800} fill="#8A4208">ALTAR</Txt>
+                          <Txt x={cx} y={cy} dy={31} size={12.5} weight={700} fill="#8A4208">30 m wide</Txt>
                         </>
                       )}
                       {a.ref === 'tech' && (
                         <>
                           {R(r, { fill: '#FFFFFF', stroke: focus || hover === a.ref ? '#111827' : '#111318', strokeWidth: 2.2, rx: 4 })}
-                          <Txt x={cx} y={cy} size={13} weight={800} fill="#111318">TECHNICAL space</Txt>
+                          <Txt x={cx} y={cy - 7} size={12} weight={800} fill="#111318" port={-90} land={0}>TECHNICAL</Txt>
+                          <Txt x={cx} y={cy + 9} size={10.5} weight={500} fill="#4B5263" port={-90} land={0}>space</Txt>
                         </>
                       )}
                       {a.ref === 'screen' && R(r, { fill: '#17A2B8', stroke: '#0F1B33', strokeWidth: 1.2, rx: 2 })}
                       {a.ref === 'walkway' && (
                         <>
                           {R(r, { fill: '#EFE6FF', stroke: focus || hover === a.ref ? '#111827' : '#7C3AED', strokeWidth: 2, rx: 4 })}
-                          <Txt x={cx} y={cy} size={11} weight={800} fill="#5B21B6">COVERED WALKWAY (SE2)</Txt>
+                          <Txt x={cx} y={cy - 7} size={9.5} weight={800} fill="#5B21B6" port={-90} land={0}>COVERED</Txt>
+                          <Txt x={cx} y={cy + 7} size={9.5} weight={800} fill="#5B21B6" port={-90} land={0}>WALKWAY (SE2)</Txt>
                         </>
                       )}
                       {a.ref === 'apostle' && (
@@ -676,8 +686,8 @@ export function NaveCVenueMap({
                     </g>
                   )
                 })}
-                <Txt x={1470} y={340} size={11} weight={800} fill="#1F2430">SCREEN</Txt>
-                <Txt x={1470} y={355} size={9} weight={500} fill="#4B5263">1 m deep</Txt>
+                <Txt x={1470} y={335} size={10.5} weight={800} fill="#1F2430">SCREEN</Txt>
+                <Txt x={1470} y={335} dy={14} size={8.5} weight={500} fill="#4B5263">1 m deep</Txt>
 
                 {/* Doors */}
                 {NC_DOORS.map((d) => {
@@ -689,7 +699,7 @@ export function NaveCVenueMap({
                       <rect x={p.x - 24} y={p.y - 13} width={48} height={26} rx={10} fill={DOOR_COLOR[d.kind]} stroke={focus || hover === d.ref ? '#111827' : '#FFFFFF'} strokeWidth={2} />
                       <Txt x={d.label.x} y={d.label.y} size={13} weight={800} fill="#FFFFFF">{d.ref}</Txt>
                       {d.kind === 'closed' && <Txt x={d.label.x} y={d.label.y + 22} size={8.5} weight={800} fill="#E8711A">CLOSED</Txt>}
-                      {d.kind === 'twoway' && <Txt x={d.label.x} y={d.label.y - 22} size={9} weight={800} fill="#D8263A">ENTRANCE / EXIT</Txt>}
+                      {d.kind === 'twoway' && <Txt x={d.label.x} y={d.label.y - 22} size={9} weight={800} fill="#D8263A" port={-90} land={0}>ENTRANCE / EXIT</Txt>}
                       {cov && <circle cx={p.x + 22} cy={p.y - 11} r={7} fill={cov} stroke="#FFFFFF" strokeWidth={2} />}
                     </g>
                   )
@@ -697,8 +707,8 @@ export function NaveCVenueMap({
 
                 {/* Tent separation bar */}
                 <g pointerEvents="none">
-                  {R({ x: 350, y: 616, w: 690, h: 18 }, { fill: '#B83324', rx: 3 })}
-                  <Txt x={695} y={625} size={9.5} weight={800} fill="#FFFFFF">TENT SEPARATION | MAIN TENT (NAVE C) above · OVERFLOW (NAVE A + B) below</Txt>
+                  {R({ x: 350, y: 622, w: 690, h: 20 }, { fill: '#B83324', rx: 3 })}
+                  <Txt x={695} y={632} size={9} weight={800} fill="#FFFFFF" port={-90} land={0}>TENT SEPARATION | MAIN TENT (NAVE C) above · OVERFLOW (NAVE A + B) below</Txt>
                 </g>
               </>
             )}

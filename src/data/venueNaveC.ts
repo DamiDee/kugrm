@@ -30,12 +30,27 @@ export function saveEventFloorPlan(eventId: string, floorPlan: FloorPlanId): voi
   }
 }
 
-export function resolveEventFloorPlan(event?: { id?: string; floorPlan?: FloorPlanId } | null): FloorPlanId {
-  if (!event) return 'arena'
-  if (event.floorPlan) return event.floorPlan
-  if (event.id) {
+export function resolveEventFloorPlan(
+  event?: { id?: string; floorPlan?: FloorPlanId; venue?: string; name?: string; description?: string } | null,
+  zones?: Pick<Zone, 'name' | 'mapRef'>[],
+): FloorPlanId {
+  if (event?.floorPlan) return event.floorPlan
+  if (event?.id) {
     const saved = getSavedEventFloorPlan(event.id)
     if (saved) return saved
+  }
+  const meta = `${event?.venue ?? ''} ${event?.name ?? ''} ${event?.description ?? ''}`
+  if (/\b(?:nave\s*c|main\s*tent)\b/i.test(meta)) return 'nave_c'
+  if (zones && zones.length > 0) {
+    const hasOvfO = zones.some((z) => /^(?:section\s*)?O\d{1,2}$/i.test(z.name.trim()) || /^O-?Aisle\s*\d$/i.test(z.name.trim()) || /^O\d{1,2}$/i.test(z.mapRef ?? ''))
+    if (hasOvfO) return 'nave_c'
+    const numbered = zones
+      .map((z) => {
+        const m = z.name.trim().match(/^sec(?:tion)?\.?\s*(\d{1,2})$/i) ?? z.mapRef?.trim().match(/^S(\d{1,2})$/i)
+        return m ? +m[1] : undefined
+      })
+      .filter((n): n is number => n !== undefined)
+    if (numbered.length > 0 && Math.max(...numbered) <= NC_SECTION_COUNT) return 'nave_c'
   }
   return 'arena'
 }
@@ -116,7 +131,7 @@ export const NC_AREAS: PlanArea[] = [
   { ref: 'screen', name: 'Crane Screen', rect: { x: 1408, y: 196, w: 14, h: 304 }, note: 'Crane and screen: 1 m strip behind the stage' },
   { ref: 'walkway', name: 'Covered Walkway', rect: { x: 1230, y: 550, w: 175, h: 52 }, note: 'Covered, screened walkway inside: SE2 to stage', aliases: ['Covered Walkway (SE2)'] },
   { ref: 'apostle', name: "Apostle's Chairs", rect: { x: 1208, y: 245, w: 18, h: 205 }, note: 'Nine special chairs for the Apostle and guest ministers', aliases: ['Apostle and Guest Ministers'] },
-  { ref: 'media1', name: 'Media Desk 1', rect: { x: 675, y: 298, w: 184, h: 74 }, note: 'Media and videography (central row)' },
+  { ref: 'media1', name: 'Media Desk 1', rect: { x: 705, y: 298, w: 124, h: 74 }, note: 'Media and videography (central row)' },
   { ref: 'techdesk', name: 'Technical Desk', rect: { x: 487, y: 298, w: 62, h: 74 }, note: 'Technical (central row)' },
   { ref: 'media2', name: 'Media Desk 2', rect: { x: 425, y: 298, w: 62, h: 74 }, note: 'Media and videography (central row)' },
   { ref: 'front', name: 'Front Aisle', rect: NC_FRONT_AISLE, note: 'Between named front sections and the stage, with door P10' },

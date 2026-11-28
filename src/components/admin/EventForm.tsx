@@ -86,7 +86,22 @@ export function EventForm({ open, onClose, event, onCreated }: { open: boolean; 
         <Field label="Briefing time" htmlFor="ef-bt" className="sm:col-span-3"><input id="ef-bt" type="time" className="field" value={f.briefingTime} onChange={set('briefingTime')} /></Field>
         <Field label="Venue" htmlFor="ef-v" error={errors.venue} className="sm:col-span-3"><input id="ef-v" className="field" value={f.venue} onChange={set('venue')} /></Field>
         <Field label="Floor plan" htmlFor="ef-fp" className="sm:col-span-3">
-          <Select id="ef-fp" value={f.floorPlan} onChange={(v) => setF((s) => ({ ...s, floorPlan: v as FloorPlanId }))}>
+          <Select
+            id="ef-fp"
+            value={f.floorPlan}
+            onChange={(v) => {
+              const fp = v as FloorPlanId
+              setF((s) => ({
+                ...s,
+                floorPlan: fp,
+                venue: fp === 'nave_c' && s.venue === 'Koinonia Global Arena, Jabi District, Abuja'
+                  ? 'Main Tent (Nave C) + Overflow, Koinonia Global Arena'
+                  : fp === 'arena' && s.venue === 'Main Tent (Nave C) + Overflow, Koinonia Global Arena'
+                    ? 'Koinonia Global Arena, Jabi District, Abuja'
+                    : s.venue,
+              }))
+            }}
+          >
             <option value="arena">Global Arena (Main 1–84 + Overflow 1–20)</option>
             <option value="nave_c">Main Tent (Nave C 1–33) + Overflow (O1–O56)</option>
           </Select>

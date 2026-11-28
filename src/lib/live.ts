@@ -317,8 +317,9 @@ export async function adminResetPassword(token: string, password: string) {
 
 /** Creates an event on the server, so the app can open it by its real id. */
 export async function createEventLive(e: Omit<MinistryEvent, 'id'>) {
-  const copyFrom = get().activeEventId
-  const created: MinistryEvent = await api('/events', { ...admin, method: 'POST', body: { ...e, ...(copyFrom ? { copyStructureFrom: copyFrom } : { useTemplate: true }) } })
+  const active = get().events.find((ev) => ev.id === get().activeEventId)
+  const copyFrom = active && (active.floorPlan ?? 'arena') === (e.floorPlan ?? 'arena') ? active.id : undefined
+  const created: MinistryEvent = await api('/events', { ...admin, method: 'POST', body: { ...e, ...(copyFrom ? { copyStructureFrom: copyFrom } : e.floorPlan === 'nave_c' ? {} : { useTemplate: true }) } })
   await loadEvents()
   await loadRoster(created.id)
   if (!get().activeEventId) set({ activeEventId: created.id })
