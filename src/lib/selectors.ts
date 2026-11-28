@@ -67,8 +67,8 @@ export function computeEventData(
   s: { events: MinistryEvent[]; zones: Zone[]; positions: Position[]; assignments: Assignment[]; members: Member[] },
 ): EventData {
   const event = s.events.find((e) => e.id === eventId)
-  const floorPlan = resolveEventFloorPlan(event)
   const rawZones = s.zones.filter((z) => z.eventId === eventId)
+  const floorPlan = resolveEventFloorPlan(event, rawZones)
   const zones: Zone[] = [...rawZones]
 
   if (rawZones.length > 0) {

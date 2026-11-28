@@ -31,7 +31,7 @@ export function saveEventFloorPlan(eventId: string, floorPlan: FloorPlanId): voi
 }
 
 export function resolveEventFloorPlan(
-  event?: { id?: string; floorPlan?: FloorPlanId; venue?: string; name?: string; description?: string } | null,
+  event?: { id?: string; floorPlan?: FloorPlanId; venue?: string; name?: string; code?: string; series?: string; description?: string } | null,
   zones?: Pick<Zone, 'name' | 'mapRef'>[],
 ): FloorPlanId {
   if (event?.floorPlan) return event.floorPlan
@@ -39,8 +39,8 @@ export function resolveEventFloorPlan(
     const saved = getSavedEventFloorPlan(event.id)
     if (saved) return saved
   }
-  const meta = `${event?.venue ?? ''} ${event?.name ?? ''} ${event?.description ?? ''}`
-  if (/\b(?:nave\s*c|main\s*tent)\b/i.test(meta)) return 'nave_c'
+  const meta = `${event?.venue ?? ''} ${event?.name ?? ''} ${event?.code ?? ''} ${event?.series ?? ''} ${event?.description ?? ''}`
+  if (/\b(?:nave\s*c|main\s*tent|nms)\b/i.test(meta)) return 'nave_c'
   if (zones && zones.length > 0) {
     const hasOvfO = zones.some((z) => /^(?:section\s*)?O\d{1,2}$/i.test(z.name.trim()) || /^O-?Aisle\s*\d$/i.test(z.name.trim()) || /^O\d{1,2}$/i.test(z.mapRef ?? ''))
     if (hasOvfO) return 'nave_c'
