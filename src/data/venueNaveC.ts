@@ -63,27 +63,29 @@ export const NC_PLAN = {
   seating: { x: 130, y: 74, w: 1075, h: 536 } as Rect,
 }
 
-export const NC_SECTION_COUNT = 33
+export const NC_SECTION_COUNT = 30
+export const NC_SKIP_SECTIONS = new Set([13])
 export const NC_AISLE_COUNT = 4
-const NC_COLS = 7
+const NC_COLS = 6
 const NC_ROWS = 5
-const NC_COL_X = [145, 285, 425, 565, 705, 845, 985]
-const NC_COL_W = 124
+const NC_COL_X = [145, 308, 471, 634, 797, 960]
+const NC_COL_W = 145
 const NC_ROW_Y = [82, 190, 298, 406, 514]
 const NC_ROW_H = 74
 
-// Column (west=0 .. east=6) and row (0..4) for each section 1..33
+// Column (west=0 .. east=5) and row (0..4) for each section 1..30 (13 is Media/Technical)
 const NC_CELLS: Record<number, { col: number; row: number }> = {
-  1: { col: 6, row: 0 }, 2: { col: 6, row: 1 }, 3: { col: 6, row: 2 }, 4: { col: 6, row: 3 }, 5: { col: 6, row: 4 },
-  6: { col: 5, row: 0 }, 7: { col: 5, row: 1 }, 8: { col: 5, row: 2 }, 9: { col: 5, row: 3 }, 10: { col: 5, row: 4 },
-  11: { col: 4, row: 0 }, 12: { col: 4, row: 1 }, 13: { col: 4, row: 3 }, 14: { col: 4, row: 4 },
-  15: { col: 3, row: 0 }, 16: { col: 3, row: 1 }, 17: { col: 3, row: 2 }, 18: { col: 3, row: 3 }, 19: { col: 3, row: 4 },
-  20: { col: 2, row: 0 }, 21: { col: 2, row: 1 }, 22: { col: 2, row: 3 }, 23: { col: 2, row: 4 },
-  24: { col: 1, row: 0 }, 25: { col: 1, row: 1 }, 26: { col: 1, row: 2 }, 27: { col: 1, row: 3 }, 28: { col: 1, row: 4 },
-  29: { col: 0, row: 0 }, 30: { col: 0, row: 1 }, 31: { col: 0, row: 2 }, 32: { col: 0, row: 3 }, 33: { col: 0, row: 4 },
+  1: { col: 5, row: 0 }, 2: { col: 5, row: 1 }, 3: { col: 5, row: 2 }, 4: { col: 5, row: 3 }, 5: { col: 5, row: 4 },
+  6: { col: 4, row: 0 }, 7: { col: 4, row: 1 }, 8: { col: 4, row: 2 }, 9: { col: 4, row: 3 }, 10: { col: 4, row: 4 },
+  11: { col: 3, row: 0 }, 12: { col: 3, row: 1 }, 14: { col: 3, row: 3 }, 15: { col: 3, row: 4 },
+  16: { col: 2, row: 0 }, 17: { col: 2, row: 1 }, 18: { col: 2, row: 2 }, 19: { col: 2, row: 3 }, 20: { col: 2, row: 4 },
+  21: { col: 1, row: 0 }, 22: { col: 1, row: 1 }, 23: { col: 1, row: 2 }, 24: { col: 1, row: 3 }, 25: { col: 1, row: 4 },
+  26: { col: 0, row: 0 }, 27: { col: 0, row: 1 }, 28: { col: 0, row: 2 }, 29: { col: 0, row: 3 }, 30: { col: 0, row: 4 },
 }
 
 export function ncSectionRect(n: number): Rect {
+  if (n === 3) return { x: 1025, y: NC_ROW_Y[2], w: 80, h: NC_ROW_H }
+  if (n === 8) return { x: 797, y: NC_ROW_Y[2], w: 80, h: NC_ROW_H }
   const c = NC_CELLS[n] ?? { col: 0, row: 0 }
   return { x: NC_COL_X[c.col], y: NC_ROW_Y[c.row], w: NC_COL_W, h: NC_ROW_H }
 }
@@ -94,9 +96,9 @@ export const NC_COL_COUNT = NC_COLS
 export const NC_FRONT_AISLE: Rect = { x: 1178, y: 74, w: 26, h: 536 }
 
 export const NC_NAMED_SECTIONS: NamedSection[] = [
-  { ref: 'ECHO', name: 'Echo', rect: { x: 1122, y: NC_ROW_Y[0], w: 54, h: NC_ROW_H }, style: 'lady', tag: 'Lady Sandra’s', note: 'Lady Sandra’s section (5 rows × 10)' },
-  { ref: 'DELTA', name: 'Delta', rect: { x: 1122, y: NC_ROW_Y[1], w: 54, h: NC_ROW_H }, style: 'protocol', note: 'ADCs & PAs on the front row (5 rows × 10)' },
-  { ref: 'CHARLIE', name: 'Charlie', rect: { x: 1122, y: NC_ROW_Y[2], w: 54, h: NC_ROW_H }, style: 'contemporaries', tag: 'Contemporaries', note: 'Select Contemporaries (5 rows × 10)' },
+  { ref: 'FOXTROT', name: 'Foxtrot', rect: { x: 1122, y: NC_ROW_Y[0], w: 54, h: NC_ROW_H }, style: 'named', note: 'Named front section (5 rows × 10)' },
+  { ref: 'ECHO', name: 'Echo', rect: { x: 1122, y: NC_ROW_Y[1], w: 54, h: NC_ROW_H }, style: 'lady', tag: 'Lady Sandra’s', note: 'Lady Sandra’s section (5 rows × 10)' },
+  { ref: 'DELTA', name: 'Delta', rect: { x: 1122, y: NC_ROW_Y[2], w: 54, h: NC_ROW_H }, style: 'protocol', note: 'ADCs & PAs on the front row (5 rows × 10)' },
   { ref: 'BRAVO', name: 'Bravo', rect: { x: 1122, y: NC_ROW_Y[3], w: 54, h: NC_ROW_H }, style: 'international', tag: 'MPFs & Leaders', note: 'MPFs & Leaders on the front row (5 rows × 10)' },
   { ref: 'ALPHA', name: 'Alpha', rect: { x: 1122, y: NC_ROW_Y[4], w: 54, h: NC_ROW_H }, style: 'named', note: 'Named front section (5 rows × 10)' },
 ]
@@ -116,11 +118,9 @@ export const NC_AISLE_BADGE_X = 95
 
 export const NC_DOORS: Door[] = [
   { ref: 'C4', kind: 'aisle', side: 'left', a: ncAisleCenterY(1) - 18, b: ncAisleCenterY(1) + 18, label: { x: 52, y: ncAisleCenterY(1) }, note: 'Aisle 1 door, back wall' },
-  { ref: 'C3', kind: 'aisle', side: 'left', a: ncAisleCenterY(2) - 18, b: ncAisleCenterY(2) + 18, label: { x: 52, y: ncAisleCenterY(2) }, note: 'Aisle 2 door, back wall' },
-  { ref: 'C2', kind: 'closed', side: 'left', a: ncAisleCenterY(3) - 18, b: ncAisleCenterY(3) + 18, label: { x: 52, y: ncAisleCenterY(3) }, note: 'Aisle 3 door, closed during service' },
   { ref: 'C1', kind: 'aisle', side: 'left', a: ncAisleCenterY(4) - 18, b: ncAisleCenterY(4) + 18, label: { x: 52, y: ncAisleCenterY(4) }, note: 'Aisle 4 door, back wall' },
-  { ref: 'P13', kind: 'twoway', side: 'top', a: 398, b: 438, label: { x: 418, y: 44 }, note: 'Two-way door, entrance and exit (Nave C)' },
-  { ref: 'P10', kind: 'access', side: 'top', a: 1128, b: 1168, label: { x: 1148, y: 44 }, note: 'Access door (lane between Section 1 and ECHO)' },
+  { ref: 'P13', kind: 'twoway', side: 'top', a: 280, b: 320, label: { x: 300, y: 44 }, note: 'Two-way door, entrance and exit (Nave C)' },
+  { ref: 'P10', kind: 'access', side: 'top', a: 1128, b: 1168, label: { x: 1148, y: 44 }, note: 'Access door (lane between Section 1 and FOXTROT)' },
   { ref: 'SE4', kind: 'access', side: 'right', a: 94, b: 134, label: { x: 1472, y: 114 }, note: 'Technical access door' },
   { ref: 'SE2', kind: 'access', side: 'right', a: 556, b: 596, label: { x: 1472, y: 576 }, note: 'Ministers / Rotunda access door' },
 ]
@@ -131,9 +131,9 @@ export const NC_AREAS: PlanArea[] = [
   { ref: 'screen', name: 'Crane Screen', rect: { x: 1408, y: 196, w: 14, h: 304 }, note: 'Crane and screen: 1 m strip behind the stage' },
   { ref: 'walkway', name: 'Covered Walkway', rect: { x: 1230, y: 550, w: 175, h: 52 }, note: 'Covered, screened walkway inside: SE2 to stage', aliases: ['Covered Walkway (SE2)'] },
   { ref: 'apostle', name: "Apostle's Chairs", rect: { x: 1208, y: 245, w: 18, h: 205 }, note: 'Nine special chairs for the Apostle and guest ministers', aliases: ['Apostle and Guest Ministers'] },
-  { ref: 'media1', name: 'Media Desk 1', rect: { x: 705, y: 298, w: 124, h: 74 }, note: 'Media and videography (central row)' },
-  { ref: 'techdesk', name: 'Technical Desk', rect: { x: 487, y: 298, w: 62, h: 74 }, note: 'Technical (central row)' },
-  { ref: 'media2', name: 'Media Desk 2', rect: { x: 425, y: 298, w: 62, h: 74 }, note: 'Media and videography (central row)' },
+  { ref: 'media1', name: 'Media Desk 1', rect: { x: 634, y: 298, w: 71, h: 74 }, note: 'Media (videography) — position 13' },
+  { ref: 'techdesk', name: 'Technical Desk', rect: { x: 707, y: 298, w: 72, h: 74 }, note: 'Technical (central row)' },
+  { ref: 'media2', name: 'Media Desk 2', rect: { x: 885, y: 298, w: 132, h: 74 }, note: 'Media (camera) — between Sections 8 and 3' },
   { ref: 'front', name: 'Front Aisle', rect: NC_FRONT_AISLE, note: 'Between named front sections and the stage, with door P10' },
 ]
 
@@ -148,20 +148,21 @@ export function ncSpotPoint(n: number, k: SpotKey) {
 /* ---------- Overflow (Nave A + B · Sections O1–O56) ---------- */
 
 export const NC_OVF_PLAN = {
-  view: { x: 0, y: 0, w: 1460, h: 860 } as Rect,
-  ground: { x: 20, y: 20, w: 1420, h: 760 } as Rect,
-  screen: { x: 1295, y: 210, w: 16, h: 360 } as Rect,
+  view: { x: 0, y: 0, w: 1460, h: 920 } as Rect,
+  ground: { x: 20, y: 20, w: 1420, h: 845 } as Rect,
+  screen: { x: 1295, y: 235, w: 16, h: 380 } as Rect,
 }
 
 export const NC_OVF_SECTION_COUNT = 56
-export const NC_OVF_AISLE_COUNT = 6
-export const NC_OVF_COLS = 8
-export const NC_OVF_ROWS = 7
+export const NC_OVF_AC_SECTIONS = new Set([9, 25])
+export const NC_OVF_AISLE_COUNT = 7
+export const NC_OVF_COLS = 7
+export const NC_OVF_ROWS = 8
 
-const NC_OVF_COL_X = [45, 195, 345, 495, 645, 795, 945, 1095]
-const NC_OVF_COL_W = 128
-const NC_OVF_ROW_Y = [70, 170, 270, 370, 470, 570, 670]
-const NC_OVF_ROW_H = 68
+const NC_OVF_COL_X = [45, 215, 385, 555, 725, 895, 1065]
+const NC_OVF_COL_W = 148
+const NC_OVF_ROW_Y = [65, 165, 265, 365, 465, 565, 665, 765]
+const NC_OVF_ROW_H = 66
 
 export function ncOvfSectionCell(n: number) {
   // O1..O7 in col 7 (east, facing LED screen), ..., O50..O56 in col 0 (west)

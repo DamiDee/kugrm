@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { toast } from '@/components/ui/Toast'
 import { VenueMap } from '@/components/venue/VenueMap'
 import { isOverflowZone, leadLabel } from '@/data/venue'
+import { isNcOverflowZone } from '@/data/venueNaveC'
 import { AssignmentCard, EventInfo, Notice, TeamMemberRow } from '@/components/public/AssignmentParts'
 import { PhoneLookup } from '@/components/public/PhoneLookup'
 import { PublicFooter } from '@/components/public/PublicShell'
@@ -346,7 +347,7 @@ function Found({ view }: { view: AssignmentView }) {
           zones={eventZones}
           mode="locate"
           hideLegend
-          mapType={isOverflowZone(current.zone) || /\b(?:overflow|ovf)\b/i.test(current.position.name) ? 'overflow' : 'main'}
+          mapType={isOverflowZone(current.zone) || isNcOverflowZone(current.zone) || /\b(?:overflow|ovf)\b/i.test(current.position.name) ? 'overflow' : 'main'}
           lockMapType
           highlightZoneId={current.zone.id}
           highlightPositionId={current.position.id}

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useStore } from '@/store/useStore'
 import type { Assignment, Member, MinistryEvent, Position, SpotKey, Zone } from '@/data/types'
 import { OVERFLOW_AISLE_COUNT, OVERFLOW_SECTION_COUNT, OVERFLOW_SPOTS, SECTION_COUNT, SPOTS, overflowSectionOfRef, sectionOfRef, spotName, spotsForSection, zoneRef } from '@/data/venue'
-import { NC_OVF_AISLE_COUNT, NC_OVF_SECTION_COUNT, NC_SECTION_COUNT, ncZoneRef, resolveEventFloorPlan } from '@/data/venueNaveC'
+import { NC_OVF_AC_SECTIONS, NC_OVF_AISLE_COUNT, NC_OVF_SECTION_COUNT, NC_SECTION_COUNT, NC_SKIP_SECTIONS, ncZoneRef, resolveEventFloorPlan } from '@/data/venueNaveC'
 import { normalizePhone, sessionOrder } from './utils'
 
 export function parseVirtualZoneId(zoneId: string): { eventId: string; ref: string; name: string; kind: Zone['kind']; order: number } | undefined {
@@ -75,6 +75,7 @@ export function computeEventData(
     if (floorPlan === 'nave_c') {
       const existingRefs = new Set(rawZones.map((z) => ncZoneRef(z)).filter(Boolean))
       for (let n = 1; n <= NC_SECTION_COUNT; n++) {
+        if (NC_SKIP_SECTIONS.has(n)) continue
         const ref = `S${n}`
         if (!existingRefs.has(ref)) {
           zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section ${n}`, eventId, kind: 'section', order: 9 + n, mapRef: ref })
@@ -87,14 +88,10 @@ export function computeEventData(
         }
       }
       for (let on = 1; on <= NC_OVF_SECTION_COUNT; on++) {
+        if (NC_OVF_AC_SECTIONS.has(on)) continue
         const ref = `O${on}`
         if (!existingRefs.has(ref)) {
           zones.push({ id: `vzone__${eventId}__${ref}`, name: `Section O${on}`, eventId, kind: 'section', order: 300 + on, mapRef: ref })
-        }
-      }
-      for (const d of ['X1', 'X2'] as const) {
-        if (!existingRefs.has(d)) {
-          zones.push({ id: `vzone__${eventId}__${d}`, name: `Door ${d}`, eventId, kind: 'door', order: 180 + +d.slice(1), mapRef: d })
         }
       }
     } else {

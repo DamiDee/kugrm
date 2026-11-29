@@ -6,7 +6,7 @@ import type { MapMode, VenueMapType, ZoneInfo } from './VenueMap'
 import { DOOR_KIND_LABEL, SPOTS, type Door, type NamedStyle, type Rect } from '@/data/venue'
 import {
   NC_AISLE_BADGE_X, NC_AISLE_COUNT, NC_AREAS, NC_COL_COUNT, NC_DOORS, NC_FRONT_AISLE, NC_NAMED_SECTIONS,
-  NC_OVF_AISLE_COUNT, NC_OVF_COLS, NC_OVF_DOORS, NC_OVF_PLAN, NC_OVF_SECTION_COUNT, NC_PLAN, NC_SECTION_COUNT,
+  NC_OVF_AC_SECTIONS, NC_OVF_AISLE_COUNT, NC_OVF_COLS, NC_OVF_PLAN, NC_OVF_SECTION_COUNT, NC_PLAN, NC_SECTION_COUNT, NC_SKIP_SECTIONS,
   isNcOverflowRef, isNcOverflowZone, ncAisleCenterY, ncAisleRect, ncColCenterX, ncOvfAisleCenterY, ncOvfAisleRect,
   ncOvfColCenterX, ncOvfSectionRect, ncOvfSpotPoint, ncRefRect, ncSectionRect, ncSpotPoint, ncZoneNote, ncZoneRef,
 } from '@/data/venueNaveC'
@@ -265,6 +265,7 @@ export function NaveCVenueMap({
     }[] = []
     if (isOverflow) {
       for (let n = 1; n <= NC_OVF_SECTION_COUNT; n++) {
+        if (NC_OVF_AC_SECTIONS.has(n)) continue
         const ref = `O${n}`
         const z = byRef.get(ref)
         const zoneName = z?.name ?? `Section O${n}`
@@ -287,6 +288,7 @@ export function NaveCVenueMap({
       return out
     }
     for (let n = 1; n <= NC_SECTION_COUNT; n++) {
+      if (NC_SKIP_SECTIONS.has(n)) continue
       const ref = `S${n}`
       const z = byRef.get(ref)
       const zoneName = z?.name ?? `Section ${n}`
@@ -349,7 +351,7 @@ export function NaveCVenueMap({
     const q = raw.toUpperCase().replace(/^SECTION\s*/, '').replace(/^SEC\.?\s*/, '').replace(/^DOOR\s*/, '')
     let ref: string | undefined
     if (/^O\d{1,2}$/.test(q) && +q.slice(1) >= 1 && +q.slice(1) <= NC_OVF_SECTION_COUNT) ref = q
-    else if (/^O-?AISLE\s*([1-6])$/.test(q)) ref = `OA${q.slice(-1)}`
+    else if (/^O-?AISLE\s*([1-7])$/.test(q)) ref = `OA${q.slice(-1)}`
     else if (/^S?\d{1,2}$/.test(q)) {
       const n = +q.replace(/^S/, '')
       if (n >= 1 && n <= NC_SECTION_COUNT) ref = `S${n}`
@@ -413,7 +415,7 @@ export function NaveCVenueMap({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div role="tablist" aria-label="Switch venue map" className="inline-flex rounded-xl bg-ink-900/[.05] p-1 ring-1 ring-line">
             {([
-              { key: 'main', label: 'Main Tent (Nave C)', sub: 'Sections 1–33' },
+              { key: 'main', label: 'Main Tent (Nave C)', sub: 'Sections 1–30' },
               { key: 'overflow', label: 'Overflow (Nave A+B)', sub: 'O1–O56' },
             ] as const).map((tab) => {
               const on = activeMap === tab.key
@@ -438,7 +440,7 @@ export function NaveCVenueMap({
           </div>
           {!compact && (
             <span className="text-xs text-ink-500">
-              {isOverflow ? 'Overflow (Nave A + B) · Sections O1–O56 & O-Aisles 1–6' : 'Main Tent (Nave C) · Sections 1–33, ECHO–ALPHA & Aisles 1–4'}
+              {isOverflow ? 'Overflow (Nave A + B) · Sections O1–O56 & O-Aisles 1–7' : 'Main Tent (Nave C) · Sections 1–30, FOXTROT–ALPHA & Aisles 1–4'}
             </span>
           )}
         </div>
@@ -466,9 +468,9 @@ export function NaveCVenueMap({
             {isOverflow ? (
               <>
                 {R(NC_OVF_PLAN.ground, { fill: '#EAF3E6', stroke: '#4A7C44', strokeWidth: 2, strokeDasharray: '8 6', rx: 6, pointerEvents: 'none' })}
-                <Txt x={200} y={40} size={13} weight={800} fill="#2E6B34" port={-90} land={0}>OVERFLOW · Nave A + Nave B · open ground</Txt>
+                <Txt x={220} y={885} size={13} weight={800} fill="#2E6B34" port={-90} land={0}>OVERFLOW · Nave A + Nave B · open ground</Txt>
 
-                {/* O-Aisles 1–6 */}
+                {/* O-Aisles 1–7 */}
                 {Array.from({ length: NC_OVF_AISLE_COUNT }, (_, i) => i + 1).map((a) => {
                   const ref = `OA${a}`
                   const r = ncOvfAisleRect(a)
@@ -484,16 +486,26 @@ export function NaveCVenueMap({
                   )
                 })}
 
-                {/* O1–O56 sections */}
+                {/* O1–O56 sections (O9 and O25 are AC outdoor units) */}
                 {Array.from({ length: NC_OVF_SECTION_COUNT }, (_, i) => i + 1).map((n) => {
                   const ref = `O${n}`
                   const r = ncOvfSectionRect(n)
+                  const cx = r.x + r.w / 2
+                  const cy = r.y + r.h / 2
+                  if (NC_OVF_AC_SECTIONS.has(n)) {
+                    return (
+                      <g key={ref} pointerEvents="none">
+                        {R(r, { fill: '#E5E7EB', stroke: '#9CA3AF', strokeWidth: 1.5, strokeDasharray: '5 4', rx: 2 })}
+                        <Txt x={r.x + 16} y={r.y + 12} size={10} weight={700} fill="#4B5563" port={-90} land={0}>O{n}</Txt>
+                        <Txt x={cx} y={cy - 6} size={16} weight={800} fill="#6B7280" port={-90} land={0}>AC</Txt>
+                        <Txt x={cx} y={cy + 12} size={9.5} weight={600} fill="#6B7280" port={-90} land={0}>outdoor unit</Txt>
+                      </g>
+                    )
+                  }
                   const focus = isFocus(ref)
                   const muted = mode === 'locate' && !!highlightRef && highlightRef !== ref
                   const edgeOn = focus || hover === ref
                   const badge = muted ? '#9CA3AF' : mode === 'coverage' ? tone(coverageOf(ref)).solid : '#0F1B33'
-                  const cx = r.x + r.w / 2
-                  const cy = r.y + r.h / 2
                   return (
                     <g key={ref} {...hit(ref, `Section O${n}`)} opacity={muted ? 0.5 : 1}>
                       {R(r, { fill: muted ? '#D1D5DB' : '#D97B24', stroke: edgeOn ? '#111827' : muted ? '#9CA3AF' : '#A85510', strokeWidth: edgeOn ? 3.5 : 1.5, rx: 2 })}
@@ -509,32 +521,17 @@ export function NaveCVenueMap({
 
                 {/* Hanging LED screen & Line Arrays */}
                 <g pointerEvents="none">
-                  {R({ x: 1290, y: 155, w: 22, h: 32 }, { fill: '#0F1B33', rx: 2 })}
-                  <Txt x={1301} y={171} size={10.5} weight={800} fill="#FFFFFF">LA</Txt>
-                  <Txt x={1344} y={171} size={10.5} weight={600} fill="#374151">line array</Txt>
+                  {R({ x: 1290, y: 175, w: 22, h: 32 }, { fill: '#0F1B33', rx: 2 })}
+                  <Txt x={1301} y={191} size={10.5} weight={800} fill="#FFFFFF">LA</Txt>
+                  <Txt x={1344} y={191} size={10.5} weight={600} fill="#374151">line array</Txt>
 
                   {R(NC_OVF_PLAN.screen, { fill: '#0F1B33', stroke: '#17A2B8', strokeWidth: 2, rx: 2 })}
-                  <Txt x={1303} y={390} size={11.5} weight={800} fill="#7DE2F0" land={-90} port={0}>HANGING LED SCREEN</Txt>
+                  <Txt x={1303} y={425} size={11.5} weight={800} fill="#7DE2F0" land={-90} port={0}>HANGING LED SCREEN</Txt>
 
-                  {R({ x: 1290, y: 590, w: 22, h: 32 }, { fill: '#0F1B33', rx: 2 })}
-                  <Txt x={1301} y={606} size={10.5} weight={800} fill="#FFFFFF">LA</Txt>
-                  <Txt x={1344} y={606} size={10.5} weight={600} fill="#374151">line array</Txt>
+                  {R({ x: 1290, y: 645, w: 22, h: 32 }, { fill: '#0F1B33', rx: 2 })}
+                  <Txt x={1301} y={661} size={10.5} weight={800} fill="#FFFFFF">LA</Txt>
+                  <Txt x={1344} y={661} size={10.5} weight={600} fill="#374151">line array</Txt>
                 </g>
-
-                {/* Workers-only doors X1, X2 */}
-                {NC_OVF_DOORS.map((d) => {
-                  const p = P.pt(d.label.x, d.label.y)
-                  const focus = isFocus(d.ref)
-                  const cov = mode === 'coverage' && zoneFor(d.ref) ? tone(coverageOf(d.ref)).solid : undefined
-                  return (
-                    <g key={d.ref} {...hit(d.ref, `Door ${d.ref}`)}>
-                      <rect x={p.x - 24} y={p.y - 14} width={48} height={28} rx={8} fill={DOOR_COLOR.workers} stroke={focus || hover === d.ref ? '#111827' : '#FFFFFF'} strokeWidth={2} />
-                      <Txt x={d.label.x} y={d.label.y} size={13.5} weight={800} fill="#FFFFFF">{d.ref}</Txt>
-                      <Txt x={d.label.x} y={d.label.y + 22} size={9.5} weight={700} fill="#0F6B58" port={-90} land={0}>WORKERS ONLY</Txt>
-                      {cov && <circle cx={p.x + 22} cy={p.y - 12} r={7} fill={cov} stroke="#FFFFFF" strokeWidth={2} />}
-                    </g>
-                  )
-                })}
               </>
             ) : (
               <>
@@ -574,8 +571,9 @@ export function NaveCVenueMap({
                   )
                 })}
 
-                {/* Sections 1–33 */}
+                {/* Sections 1–30 (13 is Media/Technical) */}
                 {Array.from({ length: NC_SECTION_COUNT }, (_, i) => i + 1).map((n) => {
+                  if (NC_SKIP_SECTIONS.has(n)) return null
                   const ref = `S${n}`
                   const r = ncSectionRect(n)
                   const focus = isFocus(ref)
@@ -625,18 +623,21 @@ export function NaveCVenueMap({
                   const r = a.rect
                   const focus = isFocus(a.ref)
                   const isTech = a.ref === 'techdesk'
-                  const wide = a.ref === 'media1'
+                  const isCam = a.ref === 'media2'
                   const cx = r.x + r.w / 2
                   const cy = r.y + r.h / 2
                   return (
                     <g key={a.ref} {...hit(a.ref, a.name)}>
                       {R(r, { fill: isTech ? '#FFFFFF' : '#FFF3E2', stroke: focus || hover === a.ref ? '#111827' : isTech ? '#111318' : '#E89B3C', strokeWidth: 2, rx: 2 })}
+                      {a.ref === 'media1' && (
+                        <Txt x={r.x + 12} y={r.y + 11} size={10} weight={700} fill="#374151" port={-90} land={0}>13</Txt>
+                      )}
                       {isTech ? (
                         <Txt x={cx} y={cy} size={10} weight={800} fill="#111318" port={-90} land={0}>TECHNICAL</Txt>
                       ) : (
                         <>
-                          <Txt x={cx} y={cy - (wide ? 8 : 7)} size={wide ? 16 : 12} weight={800} fill="#E8831A" port={-90} land={0}>MEDIA</Txt>
-                          <Txt x={cx} y={cy + (wide ? 11 : 9)} size={wide ? 10 : 8} weight={500} fill="#4B5263" port={-90} land={0}>videography</Txt>
+                          <Txt x={cx} y={cy - 7} size={isCam ? 15 : 12} weight={800} fill="#E8831A" port={-90} land={0}>MEDIA</Txt>
+                          <Txt x={cx} y={cy + 9} size={isCam ? 10 : 8} weight={500} fill="#4B5263" port={-90} land={0}>{isCam ? 'camera' : 'videography'}</Txt>
                         </>
                       )}
                     </g>
@@ -843,7 +844,7 @@ export function NaveCVenueMap({
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && goFind()}
-                  placeholder={isOverflow ? 'O14, O-Aisle 2, X1' : 'Section 12, Echo, C3'}
+                  placeholder={isOverflow ? 'O14, O-Aisle 2' : 'Section 12, Echo, C4'}
                   className="field h-10 w-44 pl-8 text-sm"
                   enterKeyHint="go"
                 />
@@ -869,21 +870,20 @@ export function NaveCVenueMap({
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-500">
           {(isOverflow ? [
             ['#D97B24', 'Overflow sections O1–O56 (7 across × 8 deep, 11 rows × 10 seats)'],
-            ['#D9EAD3', 'O-Aisles 1–6 and cross lanes'],
+            ['#E5E7EB', 'AC outdoor units (O9, O25)'],
+            ['#D9EAD3', 'O-Aisles 1–7 and cross lanes'],
             ['#0F1B33', 'Hanging LED screen, line arrays (LA) each side'],
-            ['#0F6B58', 'Workers only doors X1, X2'],
             ['#FACC15', 'Usher seats (yellow): 4 per section (first and last row, both ends)'],
           ] : [
-            ['#2558D4', 'Main Tent (Nave C) sections 1–33: 11 rows × 10 seats'],
+            ['#2558D4', 'Main Tent (Nave C) sections 1–30: 11 rows × 10 seats (FOXTROT, ALPHA front)'],
             ['#D9436D', 'Lady Sandra’s section (ECHO)'],
             ['#67E8F9', 'ADCs & PAs (front row of DELTA)'],
-            ['#3E424A', 'Select Contemporaries (CHARLIE)'],
             ['#93C5FD', 'MPFs & Leaders (front row of BRAVO)'],
             ['#7C3AED', 'Apostle & guest ministers (9 chairs), doors SE2, SE4, P10'],
             ['#FDECC8', 'Altar & pulpit platform (30 m wide, Nave C)'],
-            ['#2EA053', 'Aisle doors C1, C3, C4 (C2 orange: closed during service)'],
+            ['#2EA053', 'Aisle doors C1, C4'],
             ['#D8263A', 'Two-way door P13: entrance and exit'],
-            ['#FACC15', 'Usher seats (yellow): 4 per section on 1–33 (none on named sections)'],
+            ['#FACC15', 'Usher seats (yellow): 4 per section on 1–30 (none on named sections)'],
           ]).map(([c, l]) => (
             <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-sm ring-1 ring-black/10" style={{ background: c }} />{l}</span>
           ))}
