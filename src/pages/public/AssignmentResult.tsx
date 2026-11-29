@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { toast } from '@/components/ui/Toast'
 import { VenueMap } from '@/components/venue/VenueMap'
 import { isOverflowZone, leadLabel } from '@/data/venue'
-import { isNcOverflowZone } from '@/data/venueNaveC'
+import { isNcOverflowZone, resolveEventFloorPlan } from '@/data/venueNaveC'
 import { AssignmentCard, EventInfo, Notice, TeamMemberRow } from '@/components/public/AssignmentParts'
 import { PhoneLookup } from '@/components/public/PhoneLookup'
 import { PublicFooter } from '@/components/public/PublicShell'
@@ -288,8 +288,12 @@ function Found({ view }: { view: AssignmentView }) {
   const memberMap = useMemberMap()
   const live = useContext(LiveCtx)
   const liveMap = useLiveMap(current.event.id, current.position, current.teammates)
-  const eventZones = LIVE ? liveMap.zones : zones.filter((z) => z.eventId === current.event.id)
-  const isOverflow = isOverflowZone(current.zone) || /\b(?:overflow|ovf)\b/i.test(current.position.name)
+  const eventZones = useMemo(() => {
+    const base = LIVE ? liveMap.zones : zones.filter((z) => z.eventId === current.event.id)
+    return base.some((z) => z.id === current.zone.id) ? base : [...base, current.zone]
+  }, [liveMap.zones, zones, current.event.id, current.zone])
+  const isOverflow = isOverflowZone(current.zone) || isNcOverflowZone(current.zone) || /\b(?:overflow|ovf)\b/i.test(current.position.name)
+  const floorPlan = resolveEventFloorPlan(current.event, eventZones)
   const demoOccupants = useMemo(() => spotOccupants(data, memberMap, current.zone.id), [data, memberMap, current.zone.id])
   const youMember = useMemo(() => current.teammates.find((t) => t.isYou)?.member, [current.teammates])
   const overflowSelfOccupants = useMemo<Record<string, string>>(
@@ -345,9 +349,10 @@ function Found({ view }: { view: AssignmentView }) {
         </div>
         <VenueMap
           zones={eventZones}
+          floorPlan={floorPlan}
           mode="locate"
           hideLegend
-          mapType={isOverflowZone(current.zone) || isNcOverflowZone(current.zone) || /\b(?:overflow|ovf)\b/i.test(current.position.name) ? 'overflow' : 'main'}
+          mapType={isOverflow ? 'overflow' : 'main'}
           lockMapType
           highlightZoneId={current.zone.id}
           highlightPositionId={current.position.id}

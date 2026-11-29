@@ -40,7 +40,7 @@ export function resolveEventFloorPlan(
     if (saved) return saved
   }
   const meta = `${event?.venue ?? ''} ${event?.name ?? ''} ${event?.code ?? ''} ${event?.series ?? ''} ${event?.description ?? ''}`
-  if (/\b(?:nave\s*c|main\s*tent|nms)\b/i.test(meta)) return 'nave_c'
+  if (/\b(?:nave\s*c|main\s*tent|nms|miracle\s*service)\b/i.test(meta)) return 'nave_c'
   if (zones && zones.length > 0) {
     const hasOvfO = zones.some((z) => /^(?:section\s*)?O\d{1,2}$/i.test(z.name.trim()) || /^O-?Aisle\s*\d$/i.test(z.name.trim()) || /^O\d{1,2}$/i.test(z.mapRef ?? ''))
     if (hasOvfO) return 'nave_c'
@@ -209,7 +209,7 @@ const squash = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
 export function ncZoneRef(zone: Pick<Zone, 'name' | 'mapRef'>): string | undefined {
   if (zone.mapRef) {
     const m = zone.mapRef.trim().toUpperCase()
-    const os = m.match(/^O(\d{1,2})$/)
+    const os = m.match(/^OS?(\d{1,2})$/)
     if (os && +os[1] >= 1 && +os[1] <= NC_OVF_SECTION_COUNT) return `O${+os[1]}`
     const oa = m.match(/^OA(\d)$/)
     if (oa && +oa[1] >= 1 && +oa[1] <= NC_OVF_AISLE_COUNT) return `OA${+oa[1]}`
@@ -223,8 +223,9 @@ export function ncZoneRef(zone: Pick<Zone, 'name' | 'mapRef'>): string | undefin
     if (NC_AREAS.some((ar) => ar.ref === zone.mapRef?.trim())) return zone.mapRef.trim()
   }
   const name = zone.name.trim()
-  // Overflow sections O1..O56
+  // Overflow sections O1..O56 (also accepts "Overflow Section 1..56" / "Overflow 1..56")
   let m = name.match(/^(?:overflow\s*)?(?:sec(?:tion)?\.?\s*)?O(\d{1,2})$/i)
+    ?? name.match(/^(?:overflow|ovf)\s*(?:sec(?:tion)?\.?\s*)?(\d{1,2})$/i)
   if (m && +m[1] >= 1 && +m[1] <= NC_OVF_SECTION_COUNT) return `O${+m[1]}`
   // O-Aisle 1..6
   m = name.match(/^O-?Aisle\s*(\d)$/i) ?? name.match(/^Overflow\s*Aisle\s*(\d)$/i)

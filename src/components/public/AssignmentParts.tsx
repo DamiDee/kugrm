@@ -8,11 +8,12 @@ import { DUTY_LABEL, dutyOf } from '@/data/duties'
 import { Avatar } from '@/components/ui/Avatar'
 import { StatusBadge } from '@/components/ui/Badge'
 import { leadLabel, zoneNote } from '@/data/venue'
+import { ncZoneNote, resolveEventFloorPlan } from '@/data/venueNaveC'
 
 export function AssignmentCard({ view, onConfirm }: { view: AssignmentView; onConfirm?: () => void }) {
   const { event, zone, position, teamLead, assignment } = view
   const lead = leadLabel(zone)
-  const note = zoneNote(zone)
+  const note = resolveEventFloorPlan(event) === 'nave_c' ? ncZoneNote(zone) : zoneNote(zone)
   const leaders = view.leaders?.length ? view.leaders : view.leader ? [view.leader] : []
   const coordinators = view.coordinators?.length ? view.coordinators : view.coordinator ? [view.coordinator] : []
   const fourthLabel = teamLead
